@@ -8,12 +8,19 @@ export function useSocket() {
 
   useEffect(() => {
     connectSocket();
+
     const unsubscribe = subscribe((update: Partial<Call>) => {
-      queryClient.setQueryData<Call[]>(["calls"], (calls = []) =>
-        calls.map((c) => (c.id === update.id ? (update as Call) : c)),
-      );
+      queryClient.setQueryData<Call[]>(["calls"], (oldCalls) => {
+        if (!oldCalls) return oldCalls;
+
+        return oldCalls.map((call) =>
+          call.id === update.id ? { ...call, ...update } : call,
+        );
+      });
     });
 
-    return () => unsubscribe();
-  }, []);
+    return () => {
+      unsubscribe();
+    };
+  }, [queryClient]);
 }

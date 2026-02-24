@@ -1,7 +1,7 @@
 import { useUIStore } from "../store/uiStore";
 import { useCalls } from "../hooks/useCalls";
-
-export function CallDetails() {
+import React from "react";
+export const CallDetails = React.memo(function CallDetails() {
   const call = useUIStore((s) => s.selectedCall);
   const { updateStatus } = useCalls();
 
@@ -24,4 +24,4 @@ export function CallDetails() {
       </div>
     </div>
   );
-}
+});

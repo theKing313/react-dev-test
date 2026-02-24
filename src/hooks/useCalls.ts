@@ -1,30 +1,46 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchCalls, updateCallStatus } from "../api/calls";
+import type { Call } from "../types";
 
 export function useCalls() {
   const queryClient = useQueryClient();
 
-  const callsQuery = useQuery({
+  const callsQuery = useQuery<Call[]>({
     queryKey: ["calls"],
     queryFn: fetchCalls,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
+    retry: 1,
   });
 
   const updateStatus = useMutation({
     mutationFn: updateCallStatus,
+    onMutate: async ({
+      id,
+      status,
+    }: {
+      id: string;
+      status: Call["status"];
+    }) => {
+      await queryClient.cancelQueries({ queryKey: ["calls"] });
 
-    onMutate: async ({ id, status }: any) => {
-      const prev = queryClient.getQueryData<any[]>(["calls"]);
+      const previous = queryClient.getQueryData<Call[]>(["calls"]);
 
-      queryClient.setQueryData(["calls"], (calls: any[]) =>
-        calls.map((c) => (c.id === id ? { ...c, status } : c)),
+      queryClient.setQueryData<Call[]>(
+        ["calls"],
+        (old) => old?.map((c) => (c.id === id ? { ...c, status } : c)) ?? [],
       );
 
-      return { prev };
+      return { previous };
     },
 
-    onError: (_err, _vars, ctx) => {
-      queryClient.setQueryData(["calls"], ctx?.prev);
+    onError: (_err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(["calls"], context.previous);
+      }
+    },
+
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["calls"] });
     },
   });
 
